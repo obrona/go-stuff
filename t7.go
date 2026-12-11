@@ -137,7 +137,8 @@ func (wp *WorkerPool) run() {
 		case <-wp.ctx.Done():
 			return
 
-		default:
+			// no need for default. for a worker to accept, run() must receive from done channel 1st
+			// if you are concerned about not being able to accept jobs when input is assigned to nil.
 		}
 	}
 }
@@ -157,7 +158,7 @@ func (wp *WorkerPool) Submit(fn func() any) (<-chan any, error) {
 
 // when this function returns, the worker pool daemon thread and all worker threads have exited.
 func (wp *WorkerPool) Shutdown() {
-	wp.cancel()
+	wp.cancel() // don't close wp.input: a concurrent/later Submit would panic sending on it
 	<-wp.daemonDone
 
 	outstanding := 0
@@ -195,5 +196,8 @@ func main() {
 	}
 
 	wp.Shutdown()
+
+	_, err := wp.Submit(func() any { return 69 })
+	fmt.Println(err)
 
 }
